@@ -1,0 +1,420 @@
+--// Load Rayfield UI Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+--// Services
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+--// Character Handling
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+
+--// Default Values Storage
+local DefaultWalkSpeed = Humanoid.WalkSpeed
+local DefaultJumpPower = Humanoid.JumpPower
+
+--// State Variables
+local SpeedEnabled = false
+local JumpEnabled = false
+
+local CurrentSpeedValue = DefaultWalkSpeed
+local CurrentJumpValue = DefaultJumpPower
+
+--// Reapply on Respawn
+LocalPlayer.CharacterAdded:Connect(function(char)
+    Character = char
+    Humanoid = char:WaitForChild("Humanoid")
+
+    -- Reset defaults on respawn
+    DefaultWalkSpeed = Humanoid.WalkSpeed
+    DefaultJumpPower = Humanoid.JumpPower
+
+    -- Apply toggles if still enabled
+    if SpeedEnabled then
+        Humanoid.WalkSpeed = CurrentSpeedValue
+    end
+
+    if JumpEnabled then
+        Humanoid.JumpPower = CurrentJumpValue
+    end
+end)
+
+--// Create Window
+local Window = Rayfield:CreateWindow({
+    Name = "Swing Obby for Brain Rots",
+    LoadingTitle = "Swing Obby for Brain Rots",
+    LoadingSubtitle = "By MenuMan",
+    Theme = "Serenity",
+    ToggleUIKeybind = Enum.KeyCode.Insert,
+
+    ConfigurationSaving = {
+        Enabled = true,
+        FileName = "SwingObbyAdmin"
+    }
+})
+
+--// Tabs
+local PlayerTab = Window:CreateTab("Player", 4483362458)
+local GameTab = Window:CreateTab("Game", 4483362458)
+
+
+--// PLAYER TAB
+
+PlayerTab:CreateSection("Player Modifiers")
+
+-- Speed Slider
+local SpeedSlider = PlayerTab:CreateSlider({
+    Name = "Speed",
+    Range = {25, 150},
+    Increment = 1,
+    Suffix = "WalkSpeed",
+    CurrentValue = DefaultWalkSpeed,
+    Flag = "SpeedSlider",
+    Callback = function(Value)
+        CurrentSpeedValue = Value
+        if SpeedEnabled and Humanoid then
+            Humanoid.WalkSpeed = Value
+        end
+    end,
+})
+
+-- Speed Toggle
+local SpeedToggle = PlayerTab:CreateToggle({
+    Name = "Set Speed",
+    CurrentValue = false,
+    Flag = "SpeedToggle",
+    Callback = function(Value)
+        SpeedEnabled = Value
+        if Humanoid then
+            if Value then
+                Humanoid.WalkSpeed = CurrentSpeedValue
+            else
+                Humanoid.WalkSpeed = DefaultWalkSpeed
+            end
+        end
+    end,
+})
+
+-- Jump Slider
+local JumpSlider = PlayerTab:CreateSlider({
+    Name = "JumpPower",
+    Range = {50, 750},
+    Increment = 5,
+    Suffix = "Jump",
+    CurrentValue = DefaultJumpPower,
+    Flag = "JumpSlider",
+    Callback = function(Value)
+        CurrentJumpValue = Value
+        if JumpEnabled and Humanoid then
+            Humanoid.JumpPower = Value
+        end
+    end,
+})
+
+-- Jump Toggle
+local JumpToggle = PlayerTab:CreateToggle({
+    Name = "Set JumpPower",
+    CurrentValue = false,
+    Flag = "JumpToggle",
+    Callback = function(Value)
+        JumpEnabled = Value
+        if Humanoid then
+            if Value then
+                Humanoid.JumpPower = CurrentJumpValue
+            else
+                Humanoid.JumpPower = DefaultJumpPower
+            end
+        end
+    end,
+})
+
+--// Services
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+--// Character Handling
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local HRP = Character:WaitForChild("HumanoidRootPart")
+
+-- Update HRP on respawn
+LocalPlayer.CharacterAdded:Connect(function(char)
+    Character = char
+    HRP = char:WaitForChild("HumanoidRootPart")
+end)
+
+--// Target Position
+local TargetCFrame = CFrame.new(71, -10, -47)
+
+--// Section (optional)
+GameTab:CreateSection("Quick Actions")
+
+--// Keybind
+GameTab:CreateKeybind({
+    Name = "Return To Plot",
+    CurrentKeybind = "K",
+    HoldToInteract = false,
+    Flag = "ReturnKeybind",
+    Callback = function()
+        if HRP then
+            HRP.CFrame = TargetCFrame
+        end
+    end,
+})
+
+
+
+--// Brainrot Folder
+local BrainrotFolder = workspace:WaitForChild("ActiveBrainrots")
+
+--// Character References
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local HRP = Character:WaitForChild("HumanoidRootPart")
+
+--// Update HRP on respawn
+LocalPlayer.CharacterAdded:Connect(function(char)
+    Character = char
+    HRP = char:WaitForChild("HumanoidRootPart")
+end)
+
+--// Function: Get Brainrots
+local function GetBrainrots()
+    local BrainrotNames = {}
+    local BrainrotMap = {}
+
+    for _, hitbox in pairs(BrainrotFolder:GetChildren()) do
+        if hitbox:IsA("BasePart") and hitbox.Name == "ServerHitbox" then
+            local model = hitbox:FindFirstChildOfClass("Model")
+            if model then
+                table.insert(BrainrotNames, model.Name)
+                BrainrotMap[model.Name] = model
+            end
+        end
+    end
+
+    return BrainrotNames, BrainrotMap
+end
+
+--// Initial Data
+local BrainrotNames, BrainrotMap = GetBrainrots()
+
+--// Section
+GameTab:CreateSection("Brain Rots")
+
+--// Dropdown
+local BrainrotDropdown = GameTab:CreateDropdown({
+    Name = "Brain Rots",
+    Options = BrainrotNames,
+    CurrentOption = {},
+    MultipleOptions = false,
+    Flag = "BrainrotDropdown",
+    Callback = function(Options)
+        local selected = Options[1]
+        local model = BrainrotMap[selected]
+
+        if model and HRP then
+            local targetPart = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+
+            if targetPart then
+                HRP.CFrame = targetPart.CFrame + Vector3.new(0, 5, 0)
+            end
+        end
+    end,
+})
+
+--// Auto Refresh Loop
+task.spawn(function()
+    while true do
+        task.wait(5)
+
+        local names, map = GetBrainrots()
+        BrainrotMap = map
+        BrainrotDropdown:Refresh(names)
+    end
+end)
+
+
+--// Services
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer
+
+--// Character Handling
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local HRP = Character:WaitForChild("HumanoidRootPart")
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    Character = char
+    HRP = char:WaitForChild("HumanoidRootPart")
+end)
+
+--// Paths
+local EffectsFolder = ReplicatedStorage:WaitForChild("Storage"):WaitForChild("Effects")
+local BrainrotFolder = workspace:WaitForChild("ActiveBrainrots")
+
+--// Utility: Safe Text Fetch
+local function GetRankText(brainrotModel)
+    local success, result = pcall(function()
+        return brainrotModel.LevelBoard.Frame.Rank.Text
+    end)
+
+    if success and typeof(result) == "string" then
+        return result
+    end
+
+    return nil
+end
+
+--// Function: Find and Teleport
+local function TeleportToRarity(targetRarity)
+    if not HRP then return end
+
+    for _, obj in pairs(BrainrotFolder:GetChildren()) do
+        if obj:IsA("BasePart") and obj.Name == "ServerHitbox" then
+            local model = obj:FindFirstChildOfClass("Model")
+
+            if model then
+                local rankText = GetRankText(model)
+
+                if rankText then
+                    if string.find(string.upper(rankText), string.upper(targetRarity)) then
+                        local targetPart = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+
+                        if targetPart then
+                            HRP.CFrame = targetPart.CFrame + Vector3.new(0, 5, 0)
+                            return -- STOP after first match
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    --// Notify if none found
+    Rayfield:Notify({
+        Title = "No Brainrot Found",
+        Content = "There is no " .. targetRarity .. " right now.",
+        Duration = 5
+    })
+end
+
+--// Create Tab
+local FarmTab = Window:CreateTab("Farm Ranks", 4483362458)
+FarmTab:CreateSection("Rarity Farming")
+
+--// Generate Buttons from Effects Folder
+for _, rarityPart in pairs(EffectsFolder:GetChildren()) do
+    if rarityPart:IsA("BasePart") then
+        local rarityName = rarityPart.Name
+
+        FarmTab:CreateButton({
+            Name = rarityName,
+            Callback = function()
+                TeleportToRarity(rarityName)
+            end,
+        })
+    end
+end
+
+
+--// Services
+local Players = game:GetService("Players")
+
+local LocalPlayer = Players.LocalPlayer
+
+--// Character Handling
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local HRP = Character:WaitForChild("HumanoidRootPart")
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    Character = char
+    HRP = char:WaitForChild("HumanoidRootPart")
+end)
+
+--// Path
+local BrainrotFolder = workspace:WaitForChild("ActiveBrainrots")
+
+--// Utility: Safe Rarity Text Fetch
+local function GetRarityText(brainrotModel)
+    local success, result = pcall(function()
+        return brainrotModel.LevelBoard.Frame.Rarity.Text
+    end)
+
+    if success and typeof(result) == "string" then
+        return result
+    end
+
+    return nil
+end
+
+--// Function: Find + Teleport
+local function TeleportToRank(targetRank)
+    if not HRP then return end
+
+    for _, obj in pairs(BrainrotFolder:GetChildren()) do
+        if obj:IsA("BasePart") and obj.Name == "ServerHitbox" then
+            local model = obj:FindFirstChildOfClass("Model")
+
+            if model then
+                local rarityText = GetRarityText(model)
+
+                if rarityText then
+                    if string.find(string.upper(rarityText), string.upper(targetRank)) then
+                        local targetPart = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+
+                        if targetPart then
+                            HRP.CFrame = targetPart.CFrame + Vector3.new(0, 5, 0)
+                            return -- stop at first match
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    --// Notify if none found
+    Rayfield:Notify({
+        Title = "No Rank Found",
+        Content = "There is no " .. targetRank .. " right now.",
+        Duration = 5
+    })
+end
+
+--// Create Tab
+local AutoFarmTab = Window:CreateTab("AutoFarm Rarities", 4483362458)
+AutoFarmTab:CreateSection("Rarity Farming")
+
+--// Rank List
+local RankList = {
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Mythic",
+    "Secret",
+    "Rainbow"
+}
+
+--// Create Buttons
+for _, rankName in pairs(RankList) do
+    AutoFarmTab:CreateButton({
+        Name = rankName,
+        Callback = function()
+            TeleportToRank(rankName)
+        end,
+    })
+end
+
+
+--// MISC TAB
+local MiscTab = Window:CreateTab("Misc", 4483362458)
+MiscTab:CreateSection("Utilities")
+
+MiscTab:CreateButton({
+    Name = "Infinite Yield",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+    end,
+})
